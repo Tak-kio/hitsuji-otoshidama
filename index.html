@@ -65,9 +65,9 @@ h1 span span{display:inline-block;transform:translateY(var(--y)) rotate(var(--r)
 #rcom{font-size:19px}
 #rbest{font-size:16px}
 #rec{color:var(--red);font-size:22px}
-#rtr{display:grid;gap:6px;margin:8px 0 0}
-#rtr div{display:flex;align-items:center;justify-content:center;gap:8px;background:#ffe9a8;border-radius:12px;padding:3px 8px;font-size:16px}
-#rtr svg{width:34px;height:34px;flex:none}
+#rtr{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:6px;margin:8px 0 0}
+#rtr div{display:flex;align-items:center;justify-content:center;gap:4px;background:#ffe9a8;border-radius:12px;padding:3px 4px;font-size:14px;white-space:nowrap}
+#rtr svg{width:28px;height:28px;flex:none}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .two .wide{grid-column:1/-1}
 .two button{padding-inline:4px}
@@ -86,9 +86,10 @@ h1 span span{display:inline-block;transform:translateY(var(--y)) rotate(var(--r)
 #pause button{width:100%;margin-top:10px}
 #rot{position:fixed;inset:0;z-index:20;background:#c92f2a;color:#fff;display:none;place-items:center;font-size:26px}
 @media(orientation:landscape) and (max-height:480px) and (pointer:coarse){#rot{display:grid}}
-h1,h2,.big,.go,.slots,#hud b,#count,#rname,#rscore,#rank,#rec,#msg,#tlist b,#bTro,#bTro2,#bName,#bDel,#bQuit{font-family:"Pop","Maru","Hiragino Maru Gothic ProN",sans-serif;font-weight:400}
+h1,h2,.big,.go,.slots,#hud b,#count,#rname,#rscore,#rank,#rec,#msg,#tlist b,#bTro,#bTro2,#bName,#bDel,#bQuit,#bEnd{font-family:"Pop","Maru","Hiragino Maru Gothic ProN",sans-serif;font-weight:400}
 #tlist b{font-size:14px}
 #bName,#bTro2{font-size:15px}
+#bEnd{width:100%;margin-top:12px}
 </style>
 </head>
 <body>
@@ -128,6 +129,7 @@ h1,h2,.big,.go,.slots,#hud b,#count,#rname,#rscore,#rank,#rec,#msg,#tlist b,#bTr
       <div id="rtr"></div>
       <div class="two"><button class="go wide" id="bAgain">もういっかい</button><button id="bTro2">トロフィー</button><button id="bName">なまえを かえる</button></div>
       <div id="msg"></div>
+      <button id="bEnd">おわる</button>
     </div>
   </section>
 
@@ -364,6 +366,7 @@ function openTro(from,who){backTo=from;const w=who||store.last,p=store.p[w]||{tr
   $('tlist').innerHTML=TROPHIES.map(([k,a,b])=>`<div class="${p.tr[k]?'on':''}">${cup(p.tr[k])}<b>${a}</b>${b}</div>`).join('');show('tro')}
 $('bPlay').onclick=()=>{audio();openName()};$('bTro').onclick=()=>openTro('title');$('bTro2').onclick=()=>openTro('result');$('bBack').onclick=()=>show(backTo);
 $('bAgain').onclick=()=>{audio();start()};$('bName').onclick=openName;
+$('bEnd').onclick=()=>{G=null;fx=[];show('title')};
 $('bRes').onclick=()=>{audio();show('game')};$('bQuit').onclick=()=>{G=null;show('title')};
 $('mute').onclick=()=>{mute=!mute;try{localStorage.setItem(KEY+'-mute',mute?'1':'0')}catch(e){}drawMute();if(!mute)audio()};
 try{document.fonts.load('20px Pop','あ')}catch(e){}
