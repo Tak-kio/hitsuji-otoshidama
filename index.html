@@ -151,7 +151,7 @@ h1,h2,.big,.go,.slots,#hud b,#count,#rname,#rscore,#rank,#rec,#msg,#tlist b,#bTr
 const MESSAGE='ことしも がんばってね！';   // 全員共通のひとこと
 const TIME=30, COINS=40, MOCHI=5, CUTS=6;          // 秒数と、出る数
 const FALL_SLOW=1.75, FALL_FAST=.95;              // 落ちきるまでの秒数（最初→最後）
-const SPEED=760;                                   // 羊の最高速度
+const SPEED=760, HEAVY=270, LAG=.2;                // 羊の最高速度（小さいとき、最大のとき）と、最大のときの動き出しの遅れ（秒）
 const RANKS=[[65,'でんせつのひつじ','まんてん！ しんじられない！'],[45,'きんのひつじ','おみごと！ ひつじの おうさま！'],[30,'もこもこひつじ','すごい！ コインめいじん！'],[15,'ふわふわひつじ','いいかんじ！'],[0,'こひつじ','これから もこもこ！']];
 const TROPHIES=[['first','はじめてのひつじ','さいごまで あそぶ'],['kagami','かがみもちゲット','かがみもちを とる'],['max','もこもこマックス','いちばん<br>おおきくなる'],['mochi','おもちだいすき','1かいで おもちを<br>5こ とる'],['nocut','ノーカットしょう','ハサミに あたらず<br>30てん'],['full','まんてんしょう','65てんを とる']];
 
@@ -197,14 +197,17 @@ function makeItems(){
   return [...good,...cuts].map(o=>({...o,fall:fallAt(o.at)*(o.k==='kagami'?.88:1),r:o.k==='kagami'?20:o.k==='mochi'?16:14,rot:pick(0,6)}));
 }
 let G=null,fx=[];
-function newGame(){return{t:0,items:makeItems(),x:W/2,tx:W/2,h:half(0),n:0,score:0,cuts:0,inv:0,shock:0,maxed:false,mochi:0,kagami:false,over:false,walk:0,dir:1}}
+function newGame(){return{v:0,late:false,t:0,items:makeItems(),x:W/2,tx:W/2,h:half(0),n:0,score:0,cuts:0,inv:0,shock:0,maxed:false,mochi:0,kagami:false,over:false,walk:0,dir:1}}
 function itemY(o,t){return -34+(groundY()-34+34-30)*(t-(o.at-o.fall))/o.fall}
 const bodyY=h=>groundY()-12-h*.82;
 function step(g,dt){
   g.t+=dt;g.inv=Math.max(0,g.inv-dt);g.shock=Math.max(0,g.shock-dt);
   const hh=half(g.n);g.h+=(hh-g.h)*Math.min(1,dt*12);
-  const lim=g.h*.8,tx=Math.max(lim,Math.min(W-lim,g.tx)),d=tx-g.x,m=SPEED*dt;
-  g.x+=Math.abs(d)<m?d:Math.sign(d)*m;if(Math.abs(d)>2){g.dir=Math.sign(d);g.walk+=Math.min(m,Math.abs(d))*.09}
+  const lim=g.h*.8,tx=Math.max(lim,Math.min(W-lim,g.tx)),d=tx-g.x,w=Math.min(1,g.n/20),top=SPEED+(HEAVY-SPEED)*w,lag=LAG*w;
+  // 毛が多いほど重い。最高速度が下がり、動き出しと止まるのも遅れる
+  const want=Math.max(-top,Math.min(top,d/Math.max(dt,lag)));g.v+=(want-g.v)*Math.min(1,dt/Math.max(dt,lag*.5));
+  g.x=Math.max(lim,Math.min(W-lim,g.x+g.v*dt));g.late=w>.55&&Math.abs(d)>45;
+  if(Math.abs(d)>2){g.dir=Math.sign(d);g.walk+=Math.abs(g.v)*dt*.09}
   const by=bodyY(g.h);
   for(const o of g.items){
     if(o.done||g.t<o.at-o.fall)continue;
@@ -298,6 +301,7 @@ function draw(dt){
     if(cnt>0||G.t<2.5)hint(c,clock);
     for(const o of G.items){if(o.done||G.t<o.at-o.fall||G.t===0)continue;c.save();c.translate(o.x,itemY(o,G.t));if(o.k==='coin')coin(c,o.r,G.t*4+o.rot);else if(o.k==='mochi')mochi(c);else if(o.k==='kagami')kagami(c);else scissors(c,G.t+o.rot);c.restore()}
     c.globalAlpha=G.inv>0&&(G.inv*10|0)%2?.55:1;sheep(c,G.x,groundY(),G.h,{walk:G.walk,dir:G.dir,shock:G.shock,t:clock});c.globalAlpha=1;
+    if(G.late&&G.shock<=0){const u=clock*2.2%1,sx=G.x-G.dir*G.h*.95,sy=bodyY(G.h)-G.h*.62;c.fillStyle='#8fd0ee';c.strokeStyle=INK;c.lineWidth=2;for(const[a,b]of[[0,0],[-9,13]]){const X=sx-G.dir*(u*12+a*-1),Y=sy+b-u*8;c.beginPath();c.moveTo(X,Y-7);c.quadraticCurveTo(X+6,Y+2,X,Y+5);c.quadraticCurveTo(X-6,Y+2,X,Y-7);c.fill();c.stroke()}}
   }
   for(const p of fx){p.t+=dt;const q=p.t/p.l;c.save();
     if(p.p==='txt'){c.globalAlpha=Math.min(1,(1-q)*2.5);c.font=p.z+'px "Pop","Hiragino Maru Gothic ProN",sans-serif';c.textAlign='center';c.lineJoin='round';c.lineWidth=6;c.strokeStyle='#fff';c.strokeText(p.s,p.x,p.y-q*34);c.fillStyle=p.c;c.fillText(p.s,p.x,p.y-q*34)}
