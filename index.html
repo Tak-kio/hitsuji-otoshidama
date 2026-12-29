@@ -113,7 +113,7 @@ h1,h2,.big,.go,.slots,#hud b,#count,#rname,#rscore,#rank,#rec,#msg,#tlist b,#bTr
   </section>
 
   <section id="game" hidden>
-    <div id="hud"><div><b id="hs">0</b>てん</div><div>あと<b id="ht">30</b></div></div>
+    <div id="hud"><div><b id="hs">0</b>てん</div><div>あと<b id="ht">35</b></div></div>
     <div id="count" hidden></div>
   </section>
 
@@ -149,8 +149,8 @@ h1,h2,.big,.go,.slots,#hud b,#count,#rname,#rscore,#rank,#rec,#msg,#tlist b,#bTr
 'use strict';
 /* ===== 調整するところ ===== */
 const MESSAGE='ことしも がんばってね！';   // 全員共通のひとこと
-const TIME=30, COINS=40, MOCHI=5, CUTS=6;          // 秒数と、出る数
-const FALL_SLOW=1.75, FALL_FAST=.95;              // 落ちきるまでの秒数（最初→最後）
+const TIME=35, COINS=40, MOCHI=5, CUTS=6;          // 秒数と、出る数
+const FALL_SLOW=2.1, FALL_FAST=.85;               // 落ちきるまでの秒数（最初→最後）
 const SPEED=760, HEAVY=270, LAG=.2;                // 羊の最高速度（小さいとき、最大のとき）と、最大のときの動き出しの遅れ（秒）
 const RANKS=[[65,'でんせつのひつじ','まんてん！ しんじられない！'],[45,'きんのひつじ','おみごと！ ひつじの おうさま！'],[30,'もこもこひつじ','すごい！ コインめいじん！'],[15,'ふわふわひつじ','いいかんじ！'],[0,'こひつじ','これから もこもこ！']];
 const TROPHIES=[['first','はじめてのひつじ','さいごまで あそぶ'],['kagami','かがみもちゲット','かがみもちを とる'],['max','もこもこマックス','いちばん<br>おおきくなる'],['mochi','おもちだいすき','1かいで おもちを<br>5こ とる'],['nocut','ノーカットしょう','ハサミに あたらず<br>30てん'],['full','まんてんしょう','65てんを とる']];
@@ -182,14 +182,15 @@ const pick=(a,b)=>a+Math.random()*(b-a);
 function shuffle(a){for(let i=a.length;i-->1;){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 // 数は毎回同じ。順番と位置だけを変える。取りきれて、避けきれる配置にする
 function makeItems(){
-  const n=COINS+MOCHI+1,t0=2.2,t1=TIME-.7,step=(t1-t0)/(n-1);
+  const n=COINS+MOCHI+1,t0=2.2,t1=TIME-.7,RAMP=.35; // RAMP: 終わりほど間隔をつめる割合
+  const when=i=>{const u=i/(n-1);return t0+(t1-t0)*((1+RAMP)*u-RAMP*u*u)};
   const kinds=shuffle([...Array(COINS).fill('coin'),...Array(MOCHI).fill('mochi')]);
-  kinds.splice(Math.ceil((pick(23,27.5)-t0)/step),0,'kagami');
+  const kt=pick(TIME-7,TIME-2.5);let ki=0;while(when(ki)<kt)ki++;kinds.splice(ki,0,'kagami');
   let x=pick(110,250),at=t0;
-  const good=kinds.map((k,i)=>{const nt=t0+step*i+(i&&i<n-1?pick(-.17,.17):0),reach=Math.min(230,Math.max(60,(nt-at)*420));
+  const good=kinds.map((k,i)=>{const nt=when(i)+(i&&i<n-1?pick(-.13,.13):0),reach=Math.min(230,Math.max(60,(nt-at)*420));
     if(i){let q,c=0;do q=x+(Math.random()<.5?-1:1)*pick(.35,1)*reach;while((q<26||q>W-26)&&c++<50);x=Math.min(W-26,Math.max(26,q))}at=nt;return{k,x,at}});
   const cuts=[];
-  for(let i=0;i<CUTS;i++){const a=4.5+i*4;let best=null,bs=-1e9;
+  for(let i=0;i<CUTS;i++){const a=4.5+i*(TIME-6)/CUTS;let best=null,bs=-1e9;
     for(let c=0;c<150;c++){const t=a+pick(0,3),sx=pick(24,W-24);let near=999;
       for(const g of good)if(Math.abs(g.at-t)<.5)near=Math.min(near,Math.abs(g.x-sx));
       const s=near<78?near-500:-Math.abs(near-88);if(s>bs){bs=s;best={k:'cut',x:sx,at:t}}}
