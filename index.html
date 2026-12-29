@@ -42,8 +42,8 @@ h1 span span{display:inline-block;transform:translateY(var(--y)) rotate(var(--r)
 .slots{display:flex;justify-content:center;gap:8px;margin-bottom:10px}
 .slots span{width:60px;height:60px;border:3px dashed #b9a9bf;border-radius:14px;display:grid;place-items:center;font-size:36px;line-height:1;background:#fff}
 .slots .on{border:3px solid var(--ink)}
-#saved{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px}
-#saved button{background:#ffe08a}
+#saved{display:grid;grid-template-columns:repeat(3,minmax(0,92px));gap:8px;justify-content:center;margin-bottom:12px}
+#saved button{background:#ffe08a;min-height:44px;padding:2px 4px}
 #kana{display:grid;grid-template-rows:repeat(5,min(48px,7dvh));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px 3px;direction:rtl}
 #kana button{min-height:0;height:100%;padding:0;border-width:2px;border-radius:9px;box-shadow:none;font-size:21px;background:#fff}
 #kana button:active{background:var(--gold);transform:none}
@@ -164,7 +164,11 @@ let store={last:'',order:[],p:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p&&Array.isArray(s.order))store=s}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 function prof(n){return store.p[n]||(store.p[n]={best:null,tr:{}})}
-function useName(n){store.last=n;store.order=[n,...store.order.filter(x=>x!==n)];prof(n);save()}
+const MAXNAMES=6;   // 覚えておく人数
+// 7人目が遊び始めたら、いちばん長く遊んでいない子を消す（最後まで遊んだことのない名前を先に消す）
+function useName(n){store.last=n;store.order=[n,...store.order.filter(x=>x!==n)];prof(n);
+  while(store.order.length>MAXNAMES){const old=[...store.order].reverse(),gone=old.find(x=>x!==n&&prof(x).best===null)||old[0];store.order=store.order.filter(x=>x!==gone);delete store.p[gone]}
+  save()}
 
 /* ===== 画面 ===== */
 const $=id=>document.getElementById(id);
@@ -418,7 +422,7 @@ function base(ch){for(const[a,b]of[DAKU,HAN,SML]){const i=[...b].indexOf(ch);if(
 function modify(m){if(!typed)return;const ch=typed.slice(-1),b=base(ch),i=[...m[0]].indexOf(b);if(i<0)return;const to=[...m[1]][i];if(m===SML&&typed.length===1)return;typed=typed.slice(0,-1)+(ch===to?b:to);drawName()}
 const can=m=>typed&&[...m[0]].includes(base(typed.slice(-1)));
 function drawName(){[...$('slots').children].forEach((s,i)=>{s.textContent=typed[i]||'';s.className=typed[i]?'on':''});$('bOk').disabled=!typed;$('bDel').disabled=!typed;$('mD').disabled=!can(DAKU);$('mH').disabled=!can(HAN);$('mS').disabled=!can(SML)||typed.length<2;$('mL').disabled=!typed||typed.length>2;$('kana').querySelectorAll('button').forEach(b=>b.disabled=typed.length>2)}
-function openName(){typed='';$('saved').textContent='';store.order.slice(0,4).forEach(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{audio();useName(n);start()};$('saved').append(b)});drawName();show('name');$('name').scrollTop=0}
+function openName(){typed='';$('saved').textContent='';store.order.slice(0,MAXNAMES).forEach(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{audio();useName(n);start()};$('saved').append(b)});drawName();show('name');$('name').scrollTop=0}
 ROWS.forEach(r=>[...r].forEach(ch=>{if(ch==='　'){$('kana').append(document.createElement('i'));return}const b=document.createElement('button');b.textContent=ch;b.onclick=()=>{if(typed.length<3){typed+=ch;drawName()}};$('kana').append(b)}));
 $('mD').onclick=()=>modify(DAKU);$('mH').onclick=()=>modify(HAN);$('mS').onclick=()=>modify(SML);
 $('mL').onclick=()=>{if(typed&&typed.length<3){typed+='ー';drawName()}};
